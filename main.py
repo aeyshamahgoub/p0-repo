@@ -2,9 +2,17 @@ import subprocess
 from datetime import datetime
 
 
+RESOURCE_GROUP = "p0-sre-rg"
+LOCATION = "SwedenCentral"
+VM_NAME = "p0-sre-vm"
+ADMIN_USER = "azureuser"
+VM_SIZE = "Standard_B2ats_v2"
+
+
 def run_command(command):
     result = subprocess.run(command, capture_output=True, text=True)
     return result.stdout
+
 
 def analyze_log_file(file_path):
     error_count = 0
@@ -23,10 +31,70 @@ def analyze_log_file(file_path):
     return error_count, warning_count, info_count
 
 
-def main():
-    report = ""
+def deploy_vm():
+    print("\nDeploying Azure VM...\n")
 
-    report += "=" * 50 + "\n"
+    subprocess.run([
+        "az", "group", "create",
+        "--name", RESOURCE_GROUP,
+        "--location", LOCATION
+    ])
+
+    subprocess.run([
+        "az", "vm", "create",
+        "--resource-group", RESOURCE_GROUP,
+        "--location", LOCATION,
+        "--name", VM_NAME,
+        "--image", "Ubuntu2204",
+        "--size", VM_SIZE,
+        "--admin-username", ADMIN_USER,
+        "--generate-ssh-keys",
+        "--storage-sku", "Standard_LRS"
+    ])
+
+    subprocess.run([
+        "az", "vm", "auto-shutdown",
+        "--resource-group", RESOURCE_GROUP,
+        "--name", VM_NAME,
+        "--time", "1800"
+    ])
+
+    print("\nAzure VM deployment complete!\n")
+
+
+def delete_resources():
+    print("\nDeleting Azure resources...\n")
+
+    subprocess.run([
+        "az", "group", "delete",
+        "--name", RESOURCE_GROUP,
+        "--yes",
+        "--no-wait"
+    ])
+
+    print("\nResource group deletion started.\n")
+
+
+def main():
+    print("1. Run Diagnostics")
+    print("2. Deploy Azure VM")
+    print("3. Delete Azure Resources")
+    print("4. Exit")
+
+    choice = input("Enter choice: ")
+
+    if choice == "2":
+        deploy_vm()
+        return
+
+    if choice == "3":
+        delete_resources()
+        return
+
+    if choice == "4":
+        return
+
+    report = ""
     report += "SRE Diagnostic & Automated VM Deployment Tool\n"
     report += "=" * 50 + "\n"
     report += f"Report generated at: {datetime.now()}\n\n"
@@ -55,7 +123,7 @@ def main():
     print(report)
 
     with open("reports/system_report.txt", "w") as file:
-     file.write(report)
+        file.write(report)
 
     print("Report saved to reports/system_report.txt")
 
