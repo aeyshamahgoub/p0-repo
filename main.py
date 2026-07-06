@@ -95,7 +95,7 @@ def main():
         return
 
     report = ""
-    report += "SRE Diagnostic & Automated VM Deployment Tool\n"
+    report += "SRE Diagnostic Report\n"
     report += "=" * 50 + "\n"
     report += f"Report generated at: {datetime.now()}\n\n"
 
